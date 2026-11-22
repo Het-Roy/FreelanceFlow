@@ -1,59 +1,37 @@
-
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ClientService } from "@/features/clients/service";
+import { ProjectService } from "@/features/projects/service";
+import { ClientDetailView } from "@/features/clients/components/client-detail-view";
 
-import { demoClients } from "@/features/clients/data";
+export const dynamic = "force-dynamic";
 
-export default async function ClientDetailsPage({
+export default async function ClientDetailPage({
   params,
 }: {
   params: Promise<{ clientId: string }>;
 }) {
   const { clientId } = await params;
 
-  const client = demoClients.find(
-    (item) => item.id === clientId
-  );
+  let client = null;
+  let projects = [];
 
-  if (!client) {
+  try {
+    client = await ClientService.getClientById(clientId);
+    if (!client) {
+      notFound();
+    }
+    projects = await ProjectService.listProjects({
+      clientId,
+      includeArchived: true,
+    });
+  } catch (error) {
+    console.error("Error fetching client details:", error);
     notFound();
   }
 
   return (
-    <section className="page-content">
-      <Link href="/clients" className="back-link">
-        ← Back to Clients
-      </Link>
-
-      <div className="page-heading">
-        <p className="eyebrow">CLIENT DETAILS</p>
-
-        <h1>{client.name}</h1>
-
-        <p>Client information and company details.</p>
-      </div>
-
-      <div className="detail-card">
-        <div>
-          <span className="detail-label">Client ID</span>
-          <p>{client.id}</p>
-        </div>
-
-        <div>
-          <span className="detail-label">Name</span>
-          <p>{client.name}</p>
-        </div>
-
-        <div>
-          <span className="detail-label">Email</span>
-          <p>{client.email}</p>
-        </div>
-
-        <div>
-          <span className="detail-label">Company</span>
-          <p>{client.company}</p>
-        </div>
-      </div>
+    <section className="space-y-6">
+      <ClientDetailView client={client} projects={projects} />
     </section>
   );
 }

@@ -1,64 +1,47 @@
+import { ReportsService } from "@/features/reports/service";
+import { DashboardOverview } from "@/features/reports/components/dashboard-overview";
 
-import Link from "next/link";
+export const dynamic = "force-dynamic";
 
-const dashboardSections = [
-  {
-    title: "Clients",
-    description: "Manage your client information.",
-    href: "/clients",
-  },
-  {
-    title: "Projects",
-    description: "Organize projects and deadlines.",
-    href: "/projects",
-  },
-  {
-    title: "Tasks & Milestones",
-    description: "Manage project activities.",
-    href: "/tasks",
-  },
-  {
-    title: "Deliverables",
-    description: "Track submitted work.",
-    href: "/deliverables",
-  },
-  {
-    title: "Payments",
-    description: "Track payments and balances.",
-    href: "/payments",
-  },
-  {
-    title: "Reports",
-    description: "View business performance.",
-    href: "/reports",
-  },
-];
+export default async function HomePage() {
+  let reportsData;
+  try {
+    reportsData = await ReportsService.getReportsData();
+  } catch (error) {
+    console.error("Database connection/query error on HomePage:", error);
+    reportsData = {
+      stats: {
+        totalClients: 0,
+        totalProjects: 0,
+        activeProjects: 0,
+        completedProjects: 0,
+        totalRevenue: 0,
+        outstandingBalance: 0,
+        upcomingDeadlinesCount: 0,
+        overdueTasksCount: 0,
+        pendingDeliverablesCount: 0,
+      },
+      revenueTrends: [],
+      statusDistribution: [],
+      projectFinancials: [],
+      upcomingDeadlines: [],
+      taskCompletionRate: 0,
+    };
+  }
 
-export default function HomePage() {
   return (
-    <section className="page-content">
+    <section className="space-y-6">
       <div className="page-heading">
         <p className="eyebrow">OVERVIEW</p>
-
-        <h1>Dashboard</h1>
-
-        <p>
-          Manage your freelance business from one workspace.
+        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 mt-1">
+          Freelance Dashboard
+        </h1>
+        <p className="text-xs text-neutral-500 mt-0.5">
+          Real-time performance indicators, active projects, deliverables, and cashflow.
         </p>
       </div>
 
-      <div className="quick-links">
-        {dashboardSections.map((section) => (
-          <Link
-            href={section.href}
-            key={section.href}
-            className="quick-link"
-          >
-            <h2>{section.title}</h2>
-            <p>{section.description}</p>
-          </Link>
-        ))}
-      </div>
+      <DashboardOverview data={reportsData} />
     </section>
   );
 }

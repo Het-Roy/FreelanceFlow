@@ -1,36 +1,30 @@
+import { ClientService } from "@/features/clients/service";
+import { ClientListView } from "@/features/clients/components/client-list-view";
+import { ClientDTO } from "@/features/clients/types";
 
-import Link from "next/link";
+export const dynamic = "force-dynamic";
 
-import { demoClients } from "@/features/clients/data";
+export default async function ClientsPage() {
+  let clients: ClientDTO[] = [];
+  try {
+    clients = await ClientService.listClients({ includeArchived: true });
+  } catch (error) {
+    console.error("Failed to fetch clients:", error);
+  }
 
-export default function ClientsPage() {
   return (
-    <section className="page-content">
+    <section className="space-y-6">
       <div className="page-heading">
-        <p className="eyebrow">WORKSPACE</p>
-
-        <h1>Clients</h1>
-
-        <p>View and manage your client directory.</p>
+        <p className="eyebrow">CLIENTS</p>
+        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 mt-1">
+          Client Directory
+        </h1>
+        <p className="text-xs text-neutral-500 mt-0.5">
+          Organize client contacts, companies, billing details, and historical projects.
+        </p>
       </div>
 
-      <div className="data-list">
-        {demoClients.map((client) => (
-          <Link
-            key={client.id}
-            href={`/clients/${client.id}`}
-            className="data-row"
-          >
-            <div>
-              <h2>{client.name}</h2>
-              <p>{client.email}</p>
-              <p>{client.company}</p>
-            </div>
-
-            <span>View details →</span>
-          </Link>
-        ))}
-      </div>
+      <ClientListView initialClients={clients} />
     </section>
   );
 }
