@@ -41,8 +41,46 @@ export async function POST(request: NextRequest) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const base64Data = buffer.toString("base64");
     const mimeType = file.type || "application/octet-stream";
+
+    // Use Vercel Blob when configured in production/staging
+    const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
+    if (blobToken) {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const pathname = `deliverables/${Date.now()}-${safeName}`;
+      const blobRes = await fetch(`https://blob.vercel-storage.com/${pathname}`, {
+        method: "PUT",
+        headers: {
+          authorization: `Bearer ${blobToken}`,
+          "x-api-version": "7",
+          "content-type": mimeType,
+          "x-content-type": mimeType,
+          "x-access": "public",
+        },
+        body: buffer,
+      });
+
+      if (!blobRes.ok) {
+        return NextResponse.json(
+          { success: false, error: "Cloud file upload failed" },
+          { status: 502 }
+        );
+      }
+
+      const blobData = (await blobRes.json()) as { url: string };
+      return NextResponse.json({
+        success: true,
+        data: {
+          url: blobData.url,
+          name: file.name,
+          size: file.size,
+          type: mimeType,
+        },
+      });
+    }
+
+    // Fallback: data URL when no external blob storage is configured
+    const base64Data = buffer.toString("base64");
     const dataUrl = `data:${mimeType};base64,${base64Data}`;
 
     return NextResponse.json({

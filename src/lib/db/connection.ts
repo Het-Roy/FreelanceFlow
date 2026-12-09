@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const MONGODB_URI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/freelanceflow";
+const DEFAULT_LOCAL_URI = "mongodb://127.0.0.1:27017/freelanceflow";
 
 interface MongooseCache {
   conn: typeof mongoose | null;
@@ -25,6 +25,16 @@ export async function connectDB(): Promise<typeof mongoose> {
     return cached.conn;
   }
 
+  const mongoUri =
+    process.env.MONGODB_URI ||
+    (process.env.NODE_ENV === "production" ? "" : DEFAULT_LOCAL_URI);
+
+  if (!mongoUri) {
+    throw new Error(
+      "MONGODB_URI environment variable is not configured for production."
+    );
+  }
+
   if (!cached.promise) {
     const opts = {
       bufferCommands: false,
@@ -32,7 +42,7 @@ export async function connectDB(): Promise<typeof mongoose> {
       serverSelectionTimeoutMS: 5000,
     };
 
-    cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongooseInstance) => {
+    cached.promise = mongoose.connect(mongoUri, opts).then((mongooseInstance) => {
       return mongooseInstance;
     });
   }

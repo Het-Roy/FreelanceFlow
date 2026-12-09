@@ -4,7 +4,19 @@
 
 export type SupportedCurrency = "INR" | "USD" | "EUR" | "GBP";
 
-const DEFAULT_CURRENCY: SupportedCurrency = "INR";
+const SUPPORTED_CURRENCIES: SupportedCurrency[] = ["INR", "USD", "EUR", "GBP"];
+
+function resolveDefaultCurrency(): SupportedCurrency {
+  const envCurrency = process.env.NEXT_PUBLIC_DEFAULT_CURRENCY?.toUpperCase() as
+    | SupportedCurrency
+    | undefined;
+  if (envCurrency && SUPPORTED_CURRENCIES.includes(envCurrency)) {
+    return envCurrency;
+  }
+  return "INR";
+}
+
+const DEFAULT_CURRENCY: SupportedCurrency = resolveDefaultCurrency();
 
 /**
  * Formats a monetary amount into a clean currency string.
